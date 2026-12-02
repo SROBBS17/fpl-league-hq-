@@ -388,6 +388,15 @@ def main():
             changed = True
     if os.environ.get("FORCE_DEPLOY") == "true":
         changed = True
+    sent = os.environ.get("SENT_FILE")
+    if os.environ.get("CHECK_ONLY") and changed and sent:
+        # The watcher already asked for this exact data to be published. Don't ask again just
+        # because the live copy lags or differs: that loop redeployed every 2.5 minutes all day
+        # (1 Dec 2026) and GitHub Pages stopped serving new versions.
+        if os.path.exists(sent) and open(sent).read().strip() == digest:
+            changed = False
+        else:
+            open(sent, "w").write(digest)
     print(f"GW{gw} live={live_mode} managers={len(managers)} hash={digest} changed={changed}")
     if os.environ.get("CHECK_ONLY"):
         sys.exit(0 if changed else 3)
